@@ -7,10 +7,11 @@ missing major features:
 
 -- pawn promotion
 
-
 medium tier missing features:
 
 -- en passant
+
+-- casteling
 
 low tier missing features:
 
