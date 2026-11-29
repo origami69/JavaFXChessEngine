@@ -1,101 +1,201 @@
 package com.example.demo;
 
+import javafx.animation.Interpolator;
+import javafx.animation.RotateTransition;
 import javafx.geometry.Pos;
-import javafx.scene.control.Label;
-import javafx.scene.layout.GridPane;
-
-
-import java.util.ArrayDeque;
-import java.util.Objects;
-import java.util.Queue;
+import javafx.scene.layout.*;
+import javafx.util.Duration;
 
 public class ChessBoard extends GridPane {
 
-    private static final int SIZE = 8;
-    private final Tile[][] tiles = new Tile[SIZE][SIZE];
-    Queue<Piece> whitePieces = new ArrayDeque<Piece>(64);
-    Queue<Piece> blackPieces = new ArrayDeque<Piece>(64);
-    public ChessBoard() {
-        for(int i = 0; i < 8; i++){
-            whitePieces.add(new Piece(i, 6, "/com/example/demo/pieceAssets/wP.png"));
-            blackPieces.add(new Piece(i, 1, "/com/example/demo/pieceAssets/bP.png"));
-        }
-        whitePieces.add(new Piece(0, 7, "/com/example/demo/pieceAssets/wR.png"));
-        whitePieces.add(new Piece(1, 7, "/com/example/demo/pieceAssets/wN.png"));
-        whitePieces.add(new Piece(2, 7, "/com/example/demo/pieceAssets/wB.png"));
-        whitePieces.add(new Piece(3, 7, "/com/example/demo/pieceAssets/wQ.png"));
-        whitePieces.add(new Piece(4, 7, "/com/example/demo/pieceAssets/wK.png"));
-        whitePieces.add(new Piece(5, 7, "/com/example/demo/pieceAssets/wB.png"));
-        whitePieces.add(new Piece(6, 7, "/com/example/demo/pieceAssets/wN.png"));
-        whitePieces.add(new Piece(7, 7, "/com/example/demo/pieceAssets/wR.png"));
-        blackPieces.add(new Piece(0, 0, "/com/example/demo/pieceAssets/bR.png"));
-        blackPieces.add(new Piece(1, 0, "/com/example/demo/pieceAssets/bN.png"));
-        blackPieces.add(new Piece(2, 0, "/com/example/demo/pieceAssets/bB.png"));
-        blackPieces.add(new Piece(3, 0, "/com/example/demo/pieceAssets/bQ.png"));
-        blackPieces.add(new Piece(4, 0, "/com/example/demo/pieceAssets/bK.png"));
-        blackPieces.add(new Piece(5, 0, "/com/example/demo/pieceAssets/bB.png"));
-        blackPieces.add(new Piece(6, 0, "/com/example/demo/pieceAssets/bN.png"));
-        blackPieces.add(new Piece(7, 0, "/com/example/demo/pieceAssets/bR.png"));
+    public final int SIZE;
+    private final int TILE_SIZE;
+
+    private final Tile[][] tiles;
+    private final PieceView[][] pieces;
+
+    private final GridPane squareGrid = new GridPane();
+    private final Pane pieceLayer = new Pane();
+    private final StackPane boardArea = new StackPane();
+
+    private PieceListener listener;
+
+    public ChessBoard(String tile1, String tile2, int tileCount, int tileSize) {
+        TILE_SIZE = tileSize;
+        SIZE = tileCount;
+        tiles = new Tile[SIZE][SIZE];
+        pieces = new PieceView[SIZE][SIZE];
+        double boardSize = SIZE * TILE_SIZE;
         setAlignment(Pos.CENTER);
         getStyleClass().add("chess-board");
-        getStylesheets().add(
-                Objects.requireNonNull(getClass().getResource("/com/example/demo/css/boardBackground.css")).toExternalForm()
-        );
-        // Top letters
-        for (int col = 0; col < SIZE; col++) {
-            Label label = new Label(String.valueOf((char) ('a' + col)));
-            label.getStyleClass().add("coordinate");
-            label.setPrefSize(80, 25);
-            label.setAlignment(Pos.CENTER);
-            add(label, col + 1, 0);
-        }
+        setHgap(0);
+        setVgap(0);
+        setPadding(javafx.geometry.Insets.EMPTY);
+        boardArea.setMinSize(boardSize, boardSize);
+        boardArea.setPrefSize(boardSize, boardSize);
+        boardArea.setMaxSize(boardSize, boardSize);
+        boardArea.setAlignment(Pos.TOP_LEFT);
 
-        // Left and right numbers
-        for (int row = 0; row < SIZE; row++) {
-            String number = String.valueOf(8 - row);
+        squareGrid.setMinSize(boardSize, boardSize);
+        squareGrid.setPrefSize(boardSize, boardSize);
+        squareGrid.setMaxSize(boardSize, boardSize);
+        squareGrid.setAlignment(Pos.TOP_LEFT);
+        squareGrid.setHgap(0);
+        squareGrid.setVgap(0);
 
-            Label left = new Label(number);
-            left.getStyleClass().add("coordinate");
-            left.setPrefSize(25, 80);
-            left.setAlignment(Pos.CENTER);
+        pieceLayer.setMinSize(boardSize, boardSize);
+        pieceLayer.setPrefSize(boardSize, boardSize);
+        pieceLayer.setMaxSize(boardSize, boardSize);
+        pieceLayer.setPickOnBounds(false);
 
-            Label right = new Label(number);
-            right.getStyleClass().add("coordinate");
-            right.setPrefSize(25, 80);
-            right.setAlignment(Pos.CENTER);
+        boardArea.getChildren().addAll(squareGrid, pieceLayer);
 
-            add(left, 0, row + 1);
-            add(right, 9, row + 1);
-        }
 
-        // Chess squares
+
+        // Create the 64 tiles
         for (int row = 0; row < SIZE; row++) {
             for (int col = 0; col < SIZE; col++) {
-                Tile tile = new Tile(row, col);
+
+                Tile tile = new Tile(col, row, tile1, tile2, tileSize);
+
                 tiles[row][col] = tile;
-                add(tile, col + 1, row + 1);
+
+                squareGrid.add(tile, col, row);
             }
         }
+        // Put the board and piece layer in the outer grid
+        add(boardArea, 0, 0);
+    }
 
-        // Bottom letters
-        for (int col = 0; col < SIZE; col++) {
-            Label label = new Label(String.valueOf((char) ('a' + col)));
-            label.getStyleClass().add("coordinate");
-            label.setPrefSize(80, 25);
-            label.setAlignment(Pos.CENTER);
-            add(label, col + 1, 9);
+    // Add a piece
+    public void addPiece(int x, int y, String asset, String name, Boolean isWhite, Boolean isSlide, int[][] general, int[][] killerMoves) {
+
+        PieceView piece = new PieceView(x, y, asset, TILE_SIZE);
+
+        pieces[y][x] = piece;
+        Piece makePiece = new Piece(name);
+        makePiece.setWhite(isWhite);
+        makePiece.setIsSlide(isSlide);
+        makePiece.generalMoves = general;
+        makePiece.killMoves = killerMoves;
+        makePiece.setName(name);
+        if (listener != null) {
+            piece.setPieceInputListener(listener);
+            listener.addPiece(x, y, makePiece);
         }
-        while(!whitePieces.isEmpty()){
-            Piece getPiece = whitePieces.poll();
-            tiles[getPiece.getY()][getPiece.getX()].setPiece(getPiece.getAsset());
-        }
-        while(!blackPieces.isEmpty()){
-            Piece getPiece = blackPieces.poll();
-            tiles[getPiece.getY()][getPiece.getX()].setPiece(getPiece.getAsset());
+
+        pieceLayer.getChildren().add(piece);
+        positionPiece(piece, y, x);
+    }
+
+    // Register the game engine
+    public void addEngine(GameEngine engine) {
+
+        listener = engine;
+
+        for (PieceView[] pieceRow : pieces) {
+            for (PieceView piece : pieceRow) {
+
+                if (piece != null) {
+                    piece.setPieceInputListener(listener);
+                }
+            }
         }
     }
 
-    public Tile getTile(int row, int col) {
+    // Move an existing piece
+    public void movePiece(
+            int startY, int startX,
+            int endY, int endX
+    ) {
+
+        PieceView piece = pieces[startY][startX];
+
+        if (piece == null) return;
+
+        pieces[startY][startX] = null;
+
+        // Remove a captured piece, if present
+        PieceView captured = pieces[endY][endX];
+
+        if (captured != null) {
+            pieceLayer.getChildren().remove(captured);
+        }
+
+        pieces[endY][endX] = piece;
+
+        piece.setBoardPosition(endX, endY);
+
+        positionPiece(piece, endY, endX);
+        piece.setTranslateX(0);
+        piece.setTranslateY(0);
+        piece.toFront();
+    }
+
+    // Remove a piece
+    public void removePiece(int y, int x) {
+
+        PieceView piece = pieces[y][x];
+
+        if (piece != null) {
+            pieceLayer.getChildren().remove(piece);
+            pieces[y][x] = null;
+        }
+    }
+
+    private void positionPiece(PieceView piece, int y, int x) {
+
+        piece.relocate(
+                x * TILE_SIZE,
+                y * TILE_SIZE
+        );
+    }
+
+    // Find a tile using scene coordinates
+    public Tile getTileAt(double sceneX, double sceneY) {
+
+        var point = boardArea.sceneToLocal(sceneX, sceneY);
+
+        double x = point.getX();
+        double y = point.getY();
+
+        double boardSize = SIZE * TILE_SIZE;
+
+        if (x < 0 || y < 0 || x >= boardSize || y >= boardSize) {
+            return null;
+        }
+
+        int col = (int) (x / TILE_SIZE);
+        int row = (int) (y / TILE_SIZE);
+
         return tiles[row][col];
+    }
+    public void flipScreen(boolean isWhi){
+        double targetAngle = !isWhi ? 180 : 0;
+
+        RotateTransition boardAnimation =
+                new RotateTransition(Duration.millis(500), boardArea);
+
+        boardAnimation.setToAngle(targetAngle);
+        boardAnimation.setInterpolator(Interpolator.EASE_BOTH);
+        boardAnimation.play();
+
+        for (PieceView[] row : pieces) {
+            for (PieceView piece : row) {
+                if (piece != null) {
+                    RotateTransition pieceAnimation =
+                            new RotateTransition(Duration.millis(500), piece);
+
+                    pieceAnimation.setToAngle(-targetAngle);
+                    pieceAnimation.setInterpolator(Interpolator.EASE_BOTH);
+                    piece.setFlipped();
+                    pieceAnimation.play();
+                }
+            }
+        }
+
+    }
+    public Tile getTile(int y, int x) {
+        return tiles[y][x];
     }
 }
