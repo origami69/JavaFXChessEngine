@@ -266,6 +266,11 @@ public class GameEngine implements PieceListener  {
             logic[theY][theX] = save2;
             return false;
         }
+        if(!isKingSafe(whiteKing[0], whiteKing[1], whiteTurn)){
+            logic[y][x] = save1;
+            logic[theY][theX] = save2;
+            return false;
+        }
         hasGivenCheck();
         board.movePiece(y, x, theY, theX);
         whiteTurn = !whiteTurn;
