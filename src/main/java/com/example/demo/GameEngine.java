@@ -240,32 +240,7 @@ public class GameEngine implements PieceListener  {
             logic[theY][theX] = save2;
             return false;
         }
-        if(inCheck){
-            if(whiteTurn){
-                if(isKingSafe(whiteKing[0], whiteKing[1], true)){
-                    inCheck = false;
-                    hasGivenCheck();
-                    board.movePiece(y, x, theY, theX);
-                    whiteTurn = !whiteTurn;
-                    //play a sound effect
-                    board.flipScreen(whiteTurn);
-                    return true;
-                }
-            }else{
-                if(isKingSafe(blackKing[0], blackKing[1], false)){
-                    inCheck = false;
-                    hasGivenCheck();
-                    board.movePiece(y, x, theY, theX);
-                    whiteTurn = !whiteTurn;
-                    //play a sound effect
-                    board.flipScreen(whiteTurn);
-                    return true;
-                }
-            }
-            logic[y][x] = save1;
-            logic[theY][theX] = save2;
-            return false;
-        } else if(whiteTurn){
+        if(whiteTurn){
             if(!isKingSafe(whiteKing[0], whiteKing[1], true)){
                 logic[y][x] = save1;
                 logic[theY][theX] = save2;
@@ -276,7 +251,6 @@ public class GameEngine implements PieceListener  {
             logic[theY][theX] = save2;
             return false;
         }
-        hasGivenCheck();
         board.movePiece(y, x, theY, theX);
         whiteTurn = !whiteTurn;
         //play a sound effect
@@ -311,7 +285,6 @@ public class GameEngine implements PieceListener  {
                 }else{
                     blackKing = new int[]{destinationX, destinationY};
                 }
-                inCheck = false;
                 return true;
             }
             return false;
