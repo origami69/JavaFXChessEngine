@@ -266,7 +266,13 @@ public class GameEngine implements PieceListener  {
             logic[theY][theX] = save2;
             return false;
         }
-        if(!isKingSafe(whiteKing[0], whiteKing[1], whiteTurn)){
+        if(whiteTurn){
+            if(!isKingSafe(whiteKing[0], whiteKing[1], true)){
+                logic[y][x] = save1;
+                logic[theY][theX] = save2;
+                return false;
+            }
+        }else if(!isKingSafe(blackKing[0], blackKing[1], false)){
             logic[y][x] = save1;
             logic[theY][theX] = save2;
             return false;
