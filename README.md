@@ -1,4 +1,18 @@
 # JavaFXChessEngine
+
+build:
+
+./gradlew javaToolchains
+
+In order to run use:
+
+.\gradlew run
+
+or
+
+.\gradlew clean run
+
+
 We’re making a chess engine and using javaFX as the GUI
 
 missing major features:
