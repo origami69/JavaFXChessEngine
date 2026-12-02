@@ -116,6 +116,7 @@ public class Launcher extends Application {
         board.addPiece(7, 0, "/com/example/demo/pieceAssets/bR.png",
                 "rook", false, true, new int[][]{{-1,0},{0,-1},{1,0},{0,1}}, null
         );
+        engine.refreshTactics();
         Scene scene = new Scene(board);
         stage.setTitle("Chess Engine");
         stage.setScene(scene);

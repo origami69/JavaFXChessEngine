@@ -3,6 +3,12 @@ package com.example.demo;
 import javafx.animation.Interpolator;
 import javafx.animation.RotateTransition;
 import javafx.geometry.Pos;
+import javafx.geometry.Insets;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
+import java.util.List;
+import com.example.demo.TacticalPosition.Analysis;
+import com.example.demo.TacticalPosition.Square;
 import javafx.scene.layout.*;
 import javafx.util.Duration;
 
@@ -19,6 +25,13 @@ public class ChessBoard extends GridPane {
     private final StackPane boardArea = new StackPane();
 
     private PieceListener listener;
+    private GameEngine engine;
+    private final TacticalOverlay overlay;
+    private final CheckBox heatmap = new CheckBox("Attack heatmap");
+    private final CheckBox legalMoves = new CheckBox("Legal moves");
+    private final CheckBox threats = new CheckBox("Threat arrows");
+    private final CheckBox livePreview = new CheckBox("Live preview");
+    private final Label tacticalStatus = new Label();
 
     public ChessBoard(String tile1, String tile2, int tileCount, int tileSize) {
         TILE_SIZE = tileSize;
@@ -48,7 +61,8 @@ public class ChessBoard extends GridPane {
         pieceLayer.setMaxSize(boardSize, boardSize);
         pieceLayer.setPickOnBounds(false);
 
-        boardArea.getChildren().addAll(squareGrid, pieceLayer);
+        overlay = new TacticalOverlay(SIZE, TILE_SIZE);
+        boardArea.getChildren().addAll(squareGrid, overlay.squares(), pieceLayer, overlay.arrows());
 
 
 
@@ -65,6 +79,7 @@ public class ChessBoard extends GridPane {
         }
         // Put the board and piece layer in the outer grid
         add(boardArea, 0, 0);
+        add(createTacticalPanel(boardSize), 0, 1);
     }
 
     // Add a piece
@@ -91,6 +106,7 @@ public class ChessBoard extends GridPane {
     // Register the game engine
     public void addEngine(GameEngine engine) {
 
+        this.engine = engine;
         listener = engine;
 
         for (PieceView[] pieceRow : pieces) {
@@ -178,6 +194,8 @@ public class ChessBoard extends GridPane {
 
         boardAnimation.setToAngle(targetAngle);
         boardAnimation.setInterpolator(Interpolator.EASE_BOTH);
+        pieceLayer.setMouseTransparent(true);
+        boardAnimation.setOnFinished(event -> pieceLayer.setMouseTransparent(false));
         boardAnimation.play();
 
         for (PieceView[] row : pieces) {
@@ -188,13 +206,71 @@ public class ChessBoard extends GridPane {
 
                     pieceAnimation.setToAngle(-targetAngle);
                     pieceAnimation.setInterpolator(Interpolator.EASE_BOTH);
-                    piece.setFlipped();
                     pieceAnimation.play();
                 }
             }
         }
 
     }
+    private VBox createTacticalPanel(double boardSize) {
+        Label heading = new Label("TACTICAL VIEW");
+        heading.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #f1f5f9;");
+        FlowPane toggles = new FlowPane(14, 8);
+        for (CheckBox box : List.of(heatmap, legalMoves, threats, livePreview)) {
+            box.setSelected(true);
+            box.setStyle("-fx-text-fill: #e2e8f0;");
+            box.selectedProperty().addListener((observable, oldValue, newValue) -> {
+                if (engine != null) engine.refreshTactics();
+            });
+            toggles.getChildren().add(box);
+        }
+        Label white = new Label("Blue: White control");
+        white.setStyle("-fx-text-fill: #38bdf8;");
+        Label black = new Label("Red: Black control");
+        black.setStyle("-fx-text-fill: #f87171;");
+        Label green = new Label("Green: legal move");
+        green.setStyle("-fx-text-fill: #4ade80;");
+        FlowPane legend = new FlowPane(14, 5, white, black, green);
+        Label explanation = new Label("Stronger color = more attackers; split squares are contested. Arrows show attacks on opposing pieces.");
+        explanation.setWrapText(true);
+        explanation.setStyle("-fx-text-fill: #aab7c7; -fx-font-size: 11px;");
+        tacticalStatus.setWrapText(true);
+        tacticalStatus.setMinHeight(34);
+        tacticalStatus.setStyle("-fx-text-fill: #f8fafc; -fx-font-weight: bold;");
+        VBox panel = new VBox(7, heading, toggles, legend, explanation, tacticalStatus);
+        panel.setPadding(new Insets(10, 12, 10, 12));
+        panel.setPrefWidth(boardSize);
+        panel.setMaxWidth(boardSize);
+        panel.setStyle("-fx-background-color: #202934;");
+        return panel;
+    }
+
+    public boolean isLivePreviewEnabled() { return livePreview.isSelected(); }
+
+    public void showTactics(Analysis analysis, Square selected, Square hovered, List<Square> legal,
+                            boolean preview, boolean whiteTurn, boolean whiteCheck, boolean blackCheck,
+                            boolean previewCapture) {
+        overlay.draw(analysis, selected, hovered, legal, preview,
+                heatmap.isSelected(), legalMoves.isSelected(), threats.isSelected());
+        for (PieceView[] row : pieces) for (PieceView piece : row) {
+            if (piece != null) piece.setOpacity(1);
+        }
+        if (previewCapture && hovered != null && pieces[hovered.y()][hovered.x()] != null)
+            pieces[hovered.y()][hovered.x()].setOpacity(0.25);
+        String status = whiteTurn ? "White to move" : "Black to move";
+        if (selected != null) status += "  |  " + selected.notation() + ": " + legal.size() + " legal moves";
+        if (hovered != null && selected != null && !hovered.equals(selected)) {
+            status += "  |  " + (preview ? "Preview " : "Target ") + hovered.notation();
+            if (!legal.contains(hovered)) status += " (illegal)";
+            else if (previewCapture) status += " (capture)";
+            status += "  |  Control W:" + analysis.whiteControl()[hovered.y()][hovered.x()]
+                    + " B:" + analysis.blackControl()[hovered.y()][hovered.x()];
+        }
+        if (whiteCheck) status += "  |  White in check";
+        if (blackCheck) status += "  |  Black in check";
+        tacticalStatus.setText(status);
+    }
+
     public Tile getTile(int y, int x) {
         return tiles[y][x];
     }

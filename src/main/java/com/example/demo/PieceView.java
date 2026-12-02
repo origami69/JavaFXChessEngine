@@ -19,7 +19,7 @@ public class PieceView extends StackPane {
 
     private double mouseX;
     private double mouseY;
-    boolean isFlipped = false;
+    private boolean dragging;
     private PieceListener listener;
     private final ImageView imageView = new ImageView();
     public PieceView(int x, int y, String asset, int tileSize) {
@@ -47,8 +47,10 @@ public class PieceView extends StackPane {
         setOnMousePressed(event -> {
 
             if (event.getButton() == MouseButton.PRIMARY) {
-                mouseX = event.getSceneX();
-                mouseY = event.getSceneY();
+                dragging = true;
+                var point = getParent().sceneToLocal(event.getSceneX(), event.getSceneY());
+                mouseX = point.getX();
+                mouseY = point.getY();
 
                 if (listener != null) {
                     listener.onPieceClicked(this.x, this.y);
@@ -58,27 +60,20 @@ public class PieceView extends StackPane {
 
         setOnMouseDragged(event -> {
 
-            double deltaX = event.getSceneX() - mouseX;
-            double deltaY = event.getSceneY() - mouseY;
-
-            if (isFlipped) {
-                deltaX = -deltaX;
-                deltaY = -deltaY;
-            }
-
-            setTranslateX(getTranslateX() + deltaX);
-            setTranslateY(getTranslateY() + deltaY);
-
+            if (!dragging || !event.isPrimaryButtonDown()) return;
+            var point = getParent().sceneToLocal(event.getSceneX(), event.getSceneY());
+            setTranslateX(getTranslateX() + point.getX() - mouseX);
+            setTranslateY(getTranslateY() + point.getY() - mouseY);
             toFront();
-
-            mouseX = event.getSceneX();
-            mouseY = event.getSceneY();
+            mouseX = point.getX();
+            mouseY = point.getY();
+            if (listener != null) listener.onPieceDragged(event.getSceneX(), event.getSceneY());
         });
 
         setOnMouseReleased(event -> {
 
-            if (event.getButton() == MouseButton.PRIMARY) {
-
+            if (event.getButton() == MouseButton.PRIMARY && dragging) {
+                dragging = false;
                 if (listener != null) {
                     boolean accepted = listener.setOnMouseReleased(
                             event.getSceneX(),
@@ -90,15 +85,8 @@ public class PieceView extends StackPane {
                         setTranslateY(0);
                     }
                 }
-            }else{
-                setTranslateX(0);
-                setTranslateY(0);
             }
         });
-    }
-
-    public void setFlipped() {
-        isFlipped = !isFlipped;
     }
 
     public void setPieceInputListener(PieceListener listener) {
