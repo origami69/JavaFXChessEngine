@@ -4,15 +4,17 @@ import javafx.animation.Interpolator;
 import javafx.animation.RotateTransition;
 import javafx.geometry.Pos;
 import javafx.scene.layout.*;
+import javafx.scene.media.AudioClip;
 import javafx.util.Duration;
 
 public class ChessBoard extends GridPane {
 
     public final int SIZE;
     private final int TILE_SIZE;
-
+    public static AudioClip sound = new AudioClip(ChessBoard.class.getResource("/com/example/demo/sounds/freesound_community-ficha-de-ajedrez-34722.mp3").toExternalForm());
     private final Tile[][] tiles;
     private final PieceView[][] pieces;
+    public static AudioClip sound2 = new AudioClip(ChessBoard.class.getResource("/com/example/demo/sounds/u_xg7ssi08yr-button-clicks-572422.mp3").toExternalForm());
 
     private final GridPane squareGrid = new GridPane();
     private final Pane pieceLayer = new Pane();
@@ -120,6 +122,9 @@ public class ChessBoard extends GridPane {
 
         if (captured != null) {
             pieceLayer.getChildren().remove(captured);
+            sound2.play();
+        }else{
+            sound.play();
         }
 
         pieces[endY][endX] = piece;
@@ -174,7 +179,7 @@ public class ChessBoard extends GridPane {
         double targetAngle = !isWhi ? 180 : 0;
 
         RotateTransition boardAnimation =
-                new RotateTransition(Duration.millis(500), boardArea);
+                new RotateTransition(Duration.millis(800), boardArea);
 
         boardAnimation.setToAngle(targetAngle);
         boardAnimation.setInterpolator(Interpolator.EASE_BOTH);

@@ -117,6 +117,7 @@ public class Launcher extends Application {
                 "rook", false, true, new int[][]{{-1,0},{0,-1},{1,0},{0,1}}, null
         );
         Scene scene = new Scene(board);
+        board.setStyle("-fx-background-color: #252D38;");
         stage.setTitle("Chess Engine");
         stage.setScene(scene);
         stage.show();

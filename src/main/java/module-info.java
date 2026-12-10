@@ -4,6 +4,7 @@ module com.example.demo {
 
     requires org.controlsfx.controls;
     requires javafx.graphics;
+    requires javafx.media;
 
     opens com.example.demo to javafx.fxml;
     exports com.example.demo;

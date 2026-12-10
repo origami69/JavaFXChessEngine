@@ -10,7 +10,6 @@ public class GameEngine implements PieceListener  {
     private final ChessBoard board;
     private Piece[][] logic;
     private boolean whiteTurn = true;
-    private boolean inCheck = false;
     private final int boardSize;
     private int[] blackKing;
     private int[] whiteKing;
@@ -149,7 +148,7 @@ public class GameEngine implements PieceListener  {
     public void addPiece(int x, int y, Piece thePiece) {
         if(!thePiece.getSlide()){
             // we will need this for checking jump pieces
-            Map<String, int[][]> enemyJumpers = thePiece.getWhite() ? blackJumpers : whiteJumpers;
+            Map<String, int[][]> enemyJumpers = thePiece.getWhite() ? whiteJumpers : blackJumpers;
             if(!enemyJumpers.containsKey(thePiece.getName())){
                 if(thePiece.killMoves == null){
                     enemyJumpers.put(thePiece.getName(), thePiece.generalMoves);
@@ -177,15 +176,6 @@ public class GameEngine implements PieceListener  {
 
         logic[y2][x2] = piece;
         logic[y1][x1] = null;
-    }
-    public void hasGivenCheck(){
-        // we need to check if we have our opponents king in check
-        //usually we should track the kings movements but im feeling lazy so i will do a search
-        if(whiteTurn){
-            inCheck = !isKingSafe(blackKing[0], blackKing[1], false);
-        }else{
-            inCheck = !isKingSafe(whiteKing[0], whiteKing[1], true);
-        }
     }
     public boolean isKingSafe(int xVal, int yVal, boolean amIWhite){
         for(int[] movements : movementVectorSet){
@@ -235,77 +225,38 @@ public class GameEngine implements PieceListener  {
         Piece save1 = logic[y][x];
         Piece save2 = logic[theY][theX];
         movePiece(x,y,theX,theY);
-        if(!extraRulesDestination(save1, theX, theY)){
+        int[] king = whiteTurn ? whiteKing : blackKing;
+        int kingX = king[0];
+        int kingY = king[1];
+        if (Objects.equals(save1.getName(), "king")) {
+            kingX = theX;
+            kingY = theY;
+        }
+        if(!isKingSafe(kingX, kingY, whiteTurn)){
             logic[y][x] = save1;
             logic[theY][theX] = save2;
             return false;
         }
-        if(inCheck){
-            if(whiteTurn){
-                if(isKingSafe(whiteKing[0], whiteKing[1], true)){
-                    inCheck = false;
-                    hasGivenCheck();
-                    board.movePiece(y, x, theY, theX);
-                    whiteTurn = !whiteTurn;
-                    //play a sound effect
-                    board.flipScreen(whiteTurn);
-                    return true;
-                }
-            }else{
-                if(isKingSafe(blackKing[0], blackKing[1], false)){
-                    inCheck = false;
-                    hasGivenCheck();
-                    board.movePiece(y, x, theY, theX);
-                    whiteTurn = !whiteTurn;
-                    //play a sound effect
-                    board.flipScreen(whiteTurn);
-                    return true;
-                }
-            }
-            logic[y][x] = save1;
-            logic[theY][theX] = save2;
-            return false;
-        }
-        hasGivenCheck();
+        extraRuleAfter(save1, theX, theY);
         board.movePiece(y, x, theY, theX);
         whiteTurn = !whiteTurn;
         //play a sound effect
         board.flipScreen(whiteTurn);
         return true;
     }
-    //make extra rules here
-    // i depend on that array for isKingSafe in each pieces general and killer moves so dont remove it first and then check
-    //also use whiteking or blackking arrays if you are not moving the king
-
-    public boolean extraRulesDestination(Piece thePiece, int destinationX, int destinationY){
-        if(Objects.equals(thePiece.getName(), "pawn")){
-            // the first move for pawn will always have
-            if(whiteTurn){
-                if(!isKingSafe(whiteKing[0], whiteKing[1], true)){
-                    return false;
-                }
-            }else{
-                if(!isKingSafe(blackKing[0], blackKing[1], false)){
-                    return false;
-                }
-            }
+    public void extraRuleAfter(Piece thePiece, int destinationX, int destinationY) {
+        //this is just for moves we need track for after we confirmed movement safety
+        if(Objects.equals(thePiece.getName(), "pawn")) {
             if(thePiece.generalMoves.length != 1){
                 //this means the pawn must use its normal move first these rules are supposed to be custom made
                 thePiece.generalMoves = new int[][]{thePiece.generalMoves[0]};
             }
-            return true;
-        }else if(Objects.equals(thePiece.getName(), "king")){
-            if(isKingSafe(destinationX, destinationY, whiteTurn)){
-                if(whiteTurn){
-                    whiteKing = new int[]{destinationX, destinationY};
-                }else{
-                    blackKing = new int[]{destinationX, destinationY};
-                }
-                inCheck = false;
-                return true;
+        } else if(Objects.equals(thePiece.getName(), "king")) {
+            if(whiteTurn){
+                whiteKing = new int[]{destinationX, destinationY};
+            }else{
+                blackKing = new int[]{destinationX, destinationY};
             }
-            return false;
         }
-        return true;
     }
 }

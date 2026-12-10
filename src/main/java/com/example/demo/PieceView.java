@@ -9,11 +9,13 @@ import javafx.geometry.Pos;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import javafx.scene.media.AudioClip;
+
 
 public class PieceView extends StackPane {
 
     private static final Map<String, Image> IMAGE_CACHE =  new HashMap<>();
-
+    // Load from resource or file path
     private int x;
     private int y;
 
