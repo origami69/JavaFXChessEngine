@@ -1,5 +1,10 @@
 # JavaFXChessEngine
 
+requirements for build:
+
+GRADLE
+
+
 Videos:
 
 https://drive.google.com/drive/folders/1sye8YfzLu438ZCcs_Cgd38QrZLPWTqN3?dmr=1&ec=wgc-drive-hero-goto
